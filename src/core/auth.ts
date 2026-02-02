@@ -59,7 +59,7 @@ export class AuthService {
     return { user, otp, requestId: req.id, expires_at: expires.toISOString() };
   }
 
-  async verifyOTP(requestId: number, otp: string) {
+  async verifyOTP(requestId: number, otp: string): Promise<{ user: any; token: string; refreshToken: string; } | null> {
     const rec = await this.storage.getOTP(requestId);
     if (!rec || rec.used) return null;
     if (new Date(rec.expires_at).getTime() < Date.now()) return null;
@@ -68,8 +68,29 @@ export class AuthService {
     await this.storage.markOTPUsed(rec.id);
     const user = await this.storage.findUserById(rec.user_id);
     if (!user) return null;
-    const token = jwt.sign({ sub: user.id }, config.jwtSecret, { expiresIn: '1h' });
-    return { user, token };
+    const token = jwt.sign({ sub: user.id }, config.jwtSecret, { expiresIn: '15m' });
+    const refreshToken = jwt.sign({ sub: user.id }, config.jwtSecret, { expiresIn: '7d' });
+    if (this.storage.updateUserRefreshToken) {
+      await this.storage.updateUserRefreshToken(user.id, refreshToken);
+    }
+    return { user, token, refreshToken };
+  }
+
+  async refreshToken(refreshToken: string): Promise<{ token: string } | null> {
+    try {
+      const decoded = jwt.verify(refreshToken, config.jwtSecret);
+      if (typeof decoded === 'string' || !decoded.sub) {
+        return null;
+      }
+      const user = await this.storage.findUserById(Number(decoded.sub));
+      if (!user || user.refresh_token !== refreshToken) {
+        return null;
+      }
+      const token = jwt.sign({ sub: user.id }, config.jwtSecret, { expiresIn: '15m' });
+      return { token };
+    } catch (error) {
+      return null;
+    }
   }
 
   async generateRecoveryCodes(user_id: number, count = 8) {

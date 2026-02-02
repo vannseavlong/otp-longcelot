@@ -24,6 +24,10 @@ export class AuthService {
     return this.core.verifyOTP(requestId, otp as any);
   }
 
+  async refreshToken(refreshToken: string) {
+    return this.core.refreshToken(refreshToken);
+  }
+
   async generateRecoveryCodes(user_id: number, count = 8) {
     return this.core.generateRecoveryCodes(user_id, count);
   }

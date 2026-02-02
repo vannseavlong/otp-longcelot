@@ -13,6 +13,7 @@ export default function createAuthRouter(deps: { storage: KnexStorage; auth: Cor
 	router.post('/register', controller.register);
 	router.post('/login', controller.login);
 	router.post('/login/verify-otp', controller.verifyOtp);
+	router.post('/token/refresh', controller.refreshToken);
 	router.post('/otp/initiate', controller.otpInitiate);
 	router.post('/telegram/link/initiate', controller.initiateLink);
 	router.post('/telegram/change/initiate', controller.changeInitiate);

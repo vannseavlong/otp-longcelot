@@ -5,6 +5,7 @@ export interface Storage {
   createUser(email: string, username: string, password_hash: string): Promise<User>;
   findUserByEmailOrUsername(identifier: string): Promise<User | null>;
   findUserById(id: number): Promise<User | null>;
+  updateUserRefreshToken?(id: number, refresh_token: string): Promise<User | null>;
 
   // Telegram credentials
   getTelegramCredentials(user_id: number): Promise<TelegramCredentials | null>;
