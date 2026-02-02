@@ -55,6 +55,15 @@ export function createAuthController(deps: {
     if (!challengeId || !otp) return res.status(400).json({ error: 'Missing fields' });
     const result = await auth.verifyOTP(challengeId, otp);
     if (!result) return res.status(400).json({ error: 'Invalid or expired OTP' });
+    console.log('Verify OTP Result:', result); // Debugging line
+    res.json({ token: result.token, refreshToken: result.refreshToken });
+  }
+
+  async function refreshToken(req: Request, res: Response) {
+    const { refreshToken } = req.body || {};
+    if (!refreshToken) return res.status(400).json({ error: 'Missing refresh token' });
+    const result = await auth.refreshToken(refreshToken);
+    if (!result) return res.status(401).json({ error: 'Invalid or expired refresh token' });
     res.json({ token: result.token });
   }
 
@@ -169,5 +178,6 @@ export function createAuthController(deps: {
     changeInitiate,
     changeConfirm,
     recoverVerify,
+    refreshToken,
   };
 }

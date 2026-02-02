@@ -6,7 +6,8 @@ export class LinkService {
   constructor(public storage: any, public tokenProvider?: (token: string) => Promise<any[]>) {
     if (!this.tokenProvider) {
       this.tokenProvider = async (token: string) => {
-        const { knex } = await import('../db/knex.js');
+        const { createKnex } = await import('../db/knex.js');
+        const knex = createKnex();
         const token_hmac = computeHmacHex(token);
         return await knex('link_tokens').where({ token_hmac, used: false }).andWhere('expires_at', '>', knex.fn.now());
       };

@@ -1,12 +1,16 @@
 import bcrypt from 'bcryptjs';
 import { computeHmacHex } from '../utils/hmac.js';
+import { createKnex } from '../db/knex.js';
+import { Knex } from 'knex';
 
 export class RecoveryService {
-  constructor(public storage: any, public codesProvider?: (user_id: number) => Promise<any[]>) {
+  constructor(public storage: any, private knex?: Knex, public codesProvider?: (user_id: number) => Promise<any[]>) {
+    if (!this.knex) {
+      this.knex = createKnex();
+    }
     if (!this.codesProvider) {
       this.codesProvider = async (user_id: number) => {
-        const { knex } = await import('../db/knex.js');
-        return await knex('recovery_codes').where({ user_id, used: false });
+        return await this.knex!('recovery_codes').where({ user_id, used: false });
       };
     }
   }
@@ -20,9 +24,8 @@ export class RecoveryService {
   async consume(user_id: number, code: string) {
     // Try deterministic lookup by HMAC first to avoid scanning all codes
     try {
-      const { knex } = await import('../db/knex.js');
       const code_hmac = computeHmacHex(code);
-      const rec = await knex('recovery_codes').where({ user_id, code_hmac, used: false }).first();
+      const rec = await this.knex!('recovery_codes').where({ user_id, code_hmac, used: false }).first();
       if (rec && bcrypt.compareSync(code, rec.code_hash)) {
         return await this.storage.consumeRecoveryCode(user_id, rec.code_hash);
       }

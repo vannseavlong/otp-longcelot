@@ -1,3 +1,4 @@
+
 export type User = {
   id: number;
   email: string;
@@ -6,7 +7,9 @@ export type User = {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  refresh_token?: string;
 };
+
 
 export type TelegramCredentials = {
   id: number;

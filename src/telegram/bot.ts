@@ -3,13 +3,13 @@ import { config } from '../config.js';
 import { KnexStorage } from '../adapters/knexStorage.js';
 import { AuthService } from '../core/auth.js';
 import { LinkService } from '../services/linkService.js';
-import { knex } from '../db/knex.js';
+import { createKnex } from '../db/knex.js';
 import bcrypt from 'bcryptjs';
 
-const storage = new KnexStorage();
-const auth = new AuthService(storage);
-
-export function createBot() {
+export function createBot(knex: any) {
+  const knexInstance = knex;
+  const storage = new KnexStorage(knexInstance);
+  const auth = new AuthService(storage);
   if (!config.telegramBotToken) throw new Error('TELEGRAM_BOT_TOKEN missing');
   const bot = new Telegraf(config.telegramBotToken);
 
@@ -35,7 +35,7 @@ export function createBot() {
       await storage.verifyTelegram(matched.user_id, String(ctx.chat?.id || ''), ctx.from?.username || null);
     }
     // Generate recovery codes on first link if none exist
-    const existing = await knex('recovery_codes').where({ user_id: matched.user_id });
+    const existing = await knexInstance('recovery_codes').where({ user_id: matched.user_id });
     if (!existing || existing.length === 0) {
       const codes = await auth.generateRecoveryCodes(matched.user_id);
       await ctx.reply('Your recovery codes (store securely, single-use):');

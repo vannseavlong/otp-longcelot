@@ -5,7 +5,7 @@ import { createBot } from './telegram/bot.js';
 import createApp from './app.js';
 import { Telegraf } from 'telegraf';
 import { limiter } from './middlewares/rateLimiter.js';
-import { knex } from './db/knex.js';
+import { createKnex } from './db/knex.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -21,7 +21,10 @@ process.on('unhandledRejection', (reason) => {
   console.error('unhandledRejection', reason);
 });
 
+let knex: any;
+
 async function main() {
+  knex = createKnex();
   // Run any pending migrations so DB schema matches code expectations (adds HMAC columns)
   try {
     await knex.migrate.latest({ directory: migrationsDir });
@@ -30,7 +33,7 @@ async function main() {
     console.warn('Migrations failed or were not applied:', (e as Error).message);
   }
 
-  const storage = new KnexStorage();
+  const storage = new KnexStorage(knex);
   console.log('KnexStorage initialized');
   const auth = new AuthService(storage);
   console.log('AuthService initialized');
@@ -39,7 +42,7 @@ async function main() {
 
   let bot: Telegraf | null = null;
   try {
-    bot = createBot();
+    bot = createBot(knex);
   } catch (e) {
     console.warn('Bot disabled:', (e as Error).message);
   }
@@ -67,4 +70,24 @@ async function main() {
 main().catch((err) => {
   console.error('Failed to start:', err);
   process.exit(1);
+});
+
+// Graceful shutdown: destroy knex pool on termination signals
+process.on('SIGINT', async () => {
+  console.log('SIGINT received, shutting down');
+  try {
+    if (knex) await knex.destroy();
+  } catch (e) {
+    console.warn('Error while destroying knex:', (e as Error).message);
+  }
+  process.exit(0);
+});
+process.on('SIGTERM', async () => {
+  console.log('SIGTERM received, shutting down');
+  try {
+    if (knex) await knex.destroy();
+  } catch (e) {
+    console.warn('Error while destroying knex:', (e as Error).message);
+  }
+  process.exit(0);
 });
